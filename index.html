@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagrama de Gantt — Dron de Guerra Iraní (Shahed-136)</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0a;
+    --panel: #0f130f;
+    --border: #2a3a2a;
+    --green: #4caf50;
+    --green-dim: #2d5e30;
+    --green-bright: #76ff7a;
+    --amber: #ffa000;
+    --red: #e53935;
+    --text: #c8d8c0;
+    --text-dim: #607860;
+    --grid: #141a14;
+    --phase1: #1a4a2e;
+    --phase2: #1a3a4a;
+    --phase3: #3a2a1a;
+    --phase4: #3a1a2a;
+    --phase5: #2a3a1a;
+    --phase6: #1a2a3a;
+    --bar1: #2e7d32;
+    --bar2: #1565c0;
+    --bar3: #e65100;
+    --bar4: #6a1b9a;
+    --bar5: #558b2f;
+    --bar6: #00695c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  /* HEADER */
+  header {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--green);
+    background: var(--panel);
+    padding: 20px 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '◈ CLASIFICADO ◈';
+    position: absolute;
+    top: 50%;
+    right: -60px;
+    transform: translateY(-50%) rotate(90deg);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--red);
+    letter-spacing: 6px;
+    opacity: 0.4;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .drone-icon {
+    font-size: 48px;
+    line-height: 1;
+    filter: grayscale(0.3);
+  }
+
+  .header-text h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(16px, 2.5vw, 26px);
+    font-weight: 900;
+    color: var(--green-bright);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px rgba(76,175,80,0.4);
+  }
+  .header-text .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-top: 6px;
+  }
+  .header-text .subtitle span {
+    color: var(--amber);
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 24px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .meta-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    text-transform: uppercase;
+  }
+  .meta-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* GANTT TABLE */
+  .gantt-container {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .gantt-header-row {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    border-bottom: 2px solid var(--green-dim);
+    background: #0d120d;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .col-task {
+    padding: 10px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--green);
+    text-transform: uppercase;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .months-header {
+    display: grid;
+  }
+
+  .month-labels {
+    display: grid;
+    border-bottom: 1px solid var(--border);
+  }
+  .month-label {
+    padding: 6px 0;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border-right: 1px solid var(--grid);
+    text-transform: uppercase;
+  }
+  .month-label.quarter-start {
+    color: var(--amber);
+    border-left: 1px solid var(--amber);
+  }
+
+  .week-labels {
+    display: grid;
+    background: #0a0f0a;
+  }
+  .week-label {
+    padding: 3px 0;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: #3a4e3a;
+    border-right: 1px solid var(--grid);
+  }
+
+  /* PHASE SECTIONS */
+  .phase-header {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    background: #0c110c;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin-top: 2px;
+  }
+  .phase-title {
+    padding: 8px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    text-transform: uppercase;
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .phase-number {
+    width: 22px;
+    height: 22px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .phase-bar-area {
+    position: relative;
+    padding: 8px 0;
+  }
+
+  /* TASK ROWS */
+  .task-row {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    border-bottom: 1px solid var(--grid);
+    min-height: 38px;
+    transition: background 0.15s;
+  }
+  .task-row:hover {
+    background: rgba(76,175,80,0.04);
+  }
+
+  .task-label {
+    padding: 8px 16px 8px 32px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.3px;
+  }
+  .task-label .task-icon {
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .bar-area {
+    position: relative;
+    padding: 6px 0;
+  }
+
+  /* BAR */
+  .gantt-bar {
+    position: absolute;
+    height: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-left: 2px solid rgba(255,255,255,0.3);
+    cursor: default;
+    transition: filter 0.2s, height 0.2s;
+  }
+  .gantt-bar:hover {
+    filter: brightness(1.3);
+    height: 26px;
+    z-index: 5;
+  }
+
+  /* MILESTONE */
+  .milestone {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+    border: 2px solid var(--amber);
+    background: var(--amber);
+    cursor: default;
+    z-index: 4;
+    transition: transform 0.2s;
+  }
+  .milestone:hover {
+    transform: translateY(-50%) rotate(45deg) scale(1.4);
+  }
+  .milestone-label {
+    position: absolute;
+    top: calc(50% + 12px);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: var(--amber);
+    white-space: nowrap;
+    transform: translateX(-30%);
+    letter-spacing: 0.5px;
+  }
+
+  /* TODAY LINE */
+  .today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--red);
+    z-index: 8;
+    box-shadow: 0 0 8px var(--red);
+  }
+
+  /* GRID LINES vertical */
+  .grid-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--grid);
+    pointer-events: none;
+  }
+  .grid-line.quarter {
+    background: rgba(255,160,0,0.15);
+  }
+
+  /* STATS FOOTER */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--green-dim);
+    padding: 14px 18px;
+  }
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--green-bright);
+    text-shadow: 0 0 12px rgba(76,255,122,0.3);
+  }
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* GLOW animation */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .blink { animation: blink 1.4s ease-in-out infinite; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .task-row { animation: slideIn 0.3s ease both; }
+
+  /* TOOLTIP */
+  .gantt-bar[data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    background: #1a2a1a;
+    border: 1px solid var(--green);
+    color: var(--text);
+    padding: 5px 10px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    z-index: 20;
+    font-family: 'Share Tech Mono', monospace;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <div class="drone-icon">✈</div>
+      <div class="header-text">
+        <h1>Diagrama de Gantt — Desarrollo de Dron de Guerra Iraní</h1>
+        <div class="subtitle">
+          PROGRAMA: <span>SHAHED-136 / ARASH-2</span> &nbsp;|&nbsp;
+          SISTEMA: <span>UAV DE ATAQUE KAMIKAZE (LOITERING MUNITION)</span> &nbsp;|&nbsp;
+          CLASIFICACIÓN: <span>PÚBLICO / HISTÓRICO</span>
+        </div>
+        <div class="meta-row">
+          <div class="meta-item">
+            <span class="meta-label">Duración total</span>
+            <span class="meta-value">24 MESES</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Fases</span>
+            <span class="meta-value">6 FASES</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Tareas</span>
+            <span class="meta-value">30 TAREAS</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Organismo</span>
+            <span class="meta-value">SHAHID AVIATION IND.</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Estado</span>
+            <span class="meta-value blink" style="color:var(--green-bright)">● OPERATIVO</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- LEGEND -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#2e7d32"></div>Investigación / Diseño</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1565c0"></div>Ingeniería de sistemas</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#e65100"></div>Fabricación</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6a1b9a"></div>Pruebas y validación</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#558b2f"></div>Integración de sistemas</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00695c"></div>Producción / Despliegue</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>◆ Hito</div>
+  </div>
+
+  <!-- GANTT -->
+  <div class="gantt-container" id="gantt"></div>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-value">~200kg</div>
+      <div class="stat-label">Peso al despegue</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">2.500km</div>
+      <div class="stat-label">Alcance operacional</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">50kg</div>
+      <div class="stat-label">Carga de guerra</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">185km/h</div>
+      <div class="stat-label">Velocidad crucero</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">3.5m</div>
+      <div class="stat-label">Envergadura alar</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">~$20.000</div>
+      <div class="stat-label">Coste estimado/unidad</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// CONFIG: 24 months, 4 weeks each = 96 units
+const TOTAL_WEEKS = 96;
+const MONTHS = 24;
+const MONTH_NAMES = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12',
+                     'M13','M14','M15','M16','M17','M18','M19','M20','M21','M22','M23','M24'];
+
+const phases = [
+  {
+    id: 1,
+    name: 'FASE 1 — INVESTIGACIÓN Y REQUISITOS',
+    color: '#2e7d32',
+    colorBg: 'rgba(46,125,50,0.15)',
+    num: '01',
+    tasks: [
+      { name: '▸ Análisis de amenazas y requisitos operativos', icon: '🔍', start: 0, end: 6 },
+      { name: '▸ Estudio de tecnologías UAV existentes', icon: '📡', start: 1, end: 8 },
+      { name: '▸ Definición de parámetros de misión', icon: '🎯', start: 3, end: 10 },
+      { name: '▸ Diseño conceptual inicial (Configuración delta)', icon: '✏️', start: 6, end: 14 },
+    ],
+    milestones: [{ week: 14, label: 'Concepto aprobado' }]
+  },
+  {
+    id: 2,
+    name: 'FASE 2 — INGENIERÍA DE SISTEMAS',
+    color: '#1565c0',
+    colorBg: 'rgba(21,101,192,0.15)',
+    num: '02',
+    tasks: [
+      { name: '▸ Diseño aerodinámico — Ala delta de fibra de vidrio', icon: '🛩️', start: 12, end: 24 },
+      { name: '▸ Selección del motor (MD550 — 50cc 2T)', icon: '⚙️', start: 14, end: 22 },
+      { name: '▸ Sistema de navegación inercial + GPS', icon: '🧭', start: 14, end: 28 },
+      { name: '▸ Diseño de ogiva y sistema de detonación', icon: '💥', start: 16, end: 26 },
+      { name: '▸ Sistema de lanzamiento (catapulta/rampa)', icon: '🚀', start: 18, end: 30 },
+    ],
+    milestones: [{ week: 30, label: 'Diseño CDR aprobado' }]
+  },
+  {
+    id: 3,
+    name: 'FASE 3 — FABRICACIÓN DE PROTOTIPO',
+    color: '#e65100',
+    colorBg: 'rgba(230,81,0,0.15)',
+    num: '03',
+    tasks: [
+      { name: '▸ Fabricación del fuselaje (moldes composites)', icon: '🏭', start: 28, end: 42 },
+      { name: '▸ Instalación de aviónica y electrónica', icon: '🔌', start: 32, end: 44 },
+      { name: '▸ Integración del sistema propulsivo', icon: '🔧', start: 34, end: 44 },
+      { name: '▸ Ensamblaje de prototipo P-1', icon: '🔩', start: 40, end: 48 },
+      { name: '▸ Fabricación prototipo P-2 (modificado)', icon: '🔩', start: 44, end: 54 },
+    ],
+    milestones: [{ week: 48, label: 'Prototipo P-1 listo' }]
+  },
+  {
+    id: 4,
+    name: 'FASE 4 — PRUEBAS Y VALIDACIÓN',
+    color: '#6a1b9a',
+    colorBg: 'rgba(106,27,154,0.15)',
+    num: '04',
+    tasks: [
+      { name: '▸ Pruebas en túnel de viento', icon: '💨', start: 46, end: 54 },
+      { name: '▸ Vuelos de prueba P-1 (zona desértica Yazd)', icon: '✈️', start: 50, end: 60 },
+      { name: '▸ Validación sistema de navegación GPS/INS', icon: '📍', start: 52, end: 62 },
+      { name: '▸ Pruebas de detonación (polígono Parchin)', icon: '💣', start: 54, end: 64 },
+      { name: '▸ Vuelos de prueba P-2 corregido', icon: '✈️', start: 60, end: 70 },
+      { name: '▸ Validación alcance y precisión CEP', icon: '🎯', start: 64, end: 72 },
+    ],
+    milestones: [
+      { week: 60, label: 'Hito pruebas P-1' },
+      { week: 72, label: 'Validación final aprobada' }
+    ]
+  },
+  {
+    id: 5,
+    name: 'FASE 5 — INTEGRACIÓN DE SISTEMAS',
+    color: '#558b2f',
+    colorBg: 'rgba(85,139,47,0.15)',
+    num: '05',
+    tasks: [
+      { name: '▸ Integración con C2 (Mando y Control)', icon: '📻', start: 68, end: 80 },
+      { name: '▸ Desarrollo SW de planificación de misión', icon: '💻', start: 70, end: 82 },
+      { name: '▸ Pruebas de sistema completo (End-to-End)', icon: '🔗', start: 76, end: 86 },
+      { name: '▸ Entrenamiento de operadores', icon: '👤', start: 80, end: 88 },
+    ],
+    milestones: [{ week: 86, label: 'Sistema integrado OK' }]
+  },
+  {
+    id: 6,
+    name: 'FASE 6 — PRODUCCIÓN EN SERIE Y DESPLIEGUE',
+    color: '#00695c',
+    colorBg: 'rgba(0,105,92,0.15)',
+    num: '06',
+    tasks: [
+      { name: '▸ Configuración línea de producción', icon: '🏗️', start: 82, end: 90 },
+      { name: '▸ Producción inicial (lote 100 unidades)', icon: '📦', start: 86, end: 96 },
+      { name: '▸ Pruebas de aceptación lote inicial', icon: '✅', start: 88, end: 96 },
+      { name: '▸ Entrega a unidades operativas IRGC', icon: '🎖️', start: 92, end: 96 },
+    ],
+    milestones: [{ week: 96, label: 'Capacidad operativa inicial' }]
+  }
+];
+
+function buildGantt() {
+  const container = document.getElementById('gantt');
+  const COL_W = 280;
+
+  // Header
+  const headerRow = document.createElement('div');
+  headerRow.className = 'gantt-header-row';
+
+  const taskCol = document.createElement('div');
+  taskCol.className = 'col-task';
+  taskCol.innerHTML = '<span>◈</span> TAREA / ACTIVIDAD';
+  headerRow.appendChild(taskCol);
+
+  const monthsHeader = document.createElement('div');
+  monthsHeader.className = 'months-header';
+  monthsHeader.style.cssText = 'flex:1; display:flex; flex-direction:column;';
+
+  // Month labels
+  const monthLabels = document.createElement('div');
+  monthLabels.className = 'month-labels';
+  monthLabels.style.cssText = `display:grid; grid-template-columns: repeat(${MONTHS}, 1fr);`;
+  MONTH_NAMES.forEach((m, i) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'month-label' + (i % 3 === 0 ? ' quarter-start' : '');
+    lbl.textContent = m;
+    if (i % 3 === 0 && i > 0) lbl.title = `Q${Math.floor(i/3)+1}`;
+    monthLabels.appendChild(lbl);
+  });
+  monthsHeader.appendChild(monthLabels);
+
+  // Week labels
+  const weekLabels = document.createElement('div');
+  weekLabels.className = 'week-labels';
+  weekLabels.style.cssText = `display:grid; grid-template-columns: repeat(${TOTAL_WEEKS}, 1fr);`;
+  for (let w = 1; w <= TOTAL_WEEKS; w++) {
+    const lbl = document.createElement('div');
+    lbl.className = 'week-label';
+    lbl.textContent = w % 4 === 0 ? (w/4) : '';
+    weekLabels.appendChild(lbl);
+  }
+  monthsHeader.appendChild(weekLabels);
+  headerRow.appendChild(monthsHeader);
+  container.appendChild(headerRow);
+
+  // Build bars area function
+  function createBarArea(tasks, phaseColor, milestones) {
+    const barArea = document.createElement('div');
+    barArea.style.cssText = 'flex:1; position:relative;';
+    return barArea;
+  }
+
+  // Phases
+  phases.forEach((phase, pi) => {
+    // Phase header row
+    const phRow = document.createElement('div');
+    phRow.className = 'phase-header';
+    phRow.style.animationDelay = `${pi * 0.05}s`;
+
+    const phTitle = document.createElement('div');
+    phTitle.className = 'phase-title';
+    phTitle.style.cssText = `color:${phase.color}; border-right:1px solid #2a3a2a;`;
+    phTitle.innerHTML = `<span class="phase-number" style="background:${phase.color}20; color:${phase.color}; border:1px solid ${phase.color};">${phase.num}</span>${phase.name}`;
+
+    const phBarArea = document.createElement('div');
+    phBarArea.style.cssText = `flex:1; background:${phase.colorBg}; border-top:1px solid ${phase.color}40; padding: 4px 0; position:relative; min-height:30px;`;
+    
+    // Grid lines in phase bar area
+    for (let m = 0; m < MONTHS; m++) {
+      const gl = document.createElement('div');
+      gl.className = 'grid-line' + (m % 3 === 0 ? ' quarter' : '');
+      gl.style.cssText = `left:${(m/MONTHS)*100}%; position:absolute; top:0; bottom:0; width:1px; background:${m%3===0?'rgba(255,160,0,0.2)':'rgba(30,50,30,0.5)'};`;
+      phBarArea.appendChild(gl);
+    }
+
+    phRow.appendChild(phTitle);
+    phRow.appendChild(phBarArea);
+    container.appendChild(phRow);
+
+    // Task rows
+    phase.tasks.forEach((task, ti) => {
+      const row = document.createElement('div');
+      row.className = 'task-row';
+      row.style.animationDelay = `${pi * 0.05 + ti * 0.03}s`;
+
+      const label = document.createElement('div');
+      label.className = 'task-label';
+      label.innerHTML = `<span class="task-icon">${task.icon}</span><span>${task.name}</span>`;
+
+      const barA = document.createElement('div');
+      barA.className = 'bar-area';
+      barA.style.cssText = `flex:1; position:relative;`;
+
+      // Grid lines
+      for (let m = 0; m < MONTHS; m++) {
+        const gl = document.createElement('div');
+        gl.style.cssText = `position:absolute; top:0; bottom:0; left:${(m/MONTHS)*100}%; width:1px; background:${m%3===0?'rgba(255,160,0,0.12)':'rgba(20,26,20,0.9)'}; pointer-events:none; z-index:1;`;
+        barA.appendChild(gl);
+      }
+
+      // Bar
+      const leftPct = (task.start / TOTAL_WEEKS) * 100;
+      const widthPct = ((task.end - task.start) / TOTAL_WEEKS) * 100;
+      const duration = task.end - task.start;
+
+      const bar = document.createElement('div');
+      bar.className = 'gantt-bar';
+      bar.style.cssText = `left:${leftPct}%; width:${widthPct}%; background:${phase.color}; box-shadow:0 0 8px ${phase.color}50;`;
+      bar.setAttribute('data-tip', `Sem. ${task.start+1}–${task.end} | ${duration} semanas`);
+      bar.textContent = duration >= 8 ? `${duration}sem` : '';
+      barA.appendChild(bar);
+
+      row.appendChild(label);
+      row.appendChild(barA);
+      container.appendChild(row);
+    });
+
+    // Milestones row
+    if (phase.milestones && phase.milestones.length) {
+      const mRow = document.createElement('div');
+      mRow.className = 'task-row';
+      mRow.style.minHeight = '42px';
+
+      const mLabel = document.createElement('div');
+      mLabel.className = 'task-label';
+      mLabel.style.cssText = `color:var(--amber); font-size:11px; border-right:1px solid var(--border);`;
+      mLabel.innerHTML = `<span>◆</span> HITOS DE FASE`;
+
+      const mBarA = document.createElement('div');
+      mBarA.style.cssText = 'flex:1; position:relative;';
+
+      phase.milestones.forEach(ms => {
+        const leftPct = (ms.week / TOTAL_WEEKS) * 100;
+        const diamond = document.createElement('div');
+        diamond.className = 'milestone';
+        diamond.style.left = `calc(${leftPct}% - 7px)`;
+        diamond.title = ms.label;
+
+        const msLabel = document.createElement('div');
+        msLabel.className = 'milestone-label';
+        msLabel.style.left = `calc(${leftPct}%)`;
+        msLabel.textContent = ms.label;
+
+        mBarA.appendChild(diamond);
+        mBarA.appendChild(msLabel);
+      });
+
+      mRow.appendChild(mLabel);
+      mRow.appendChild(mBarA);
+      container.appendChild(mRow);
+    }
+  });
+}
+
+buildGantt();
+</script>
+</body>
+</html>
